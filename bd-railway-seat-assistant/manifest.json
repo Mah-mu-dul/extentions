@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "BD Railway Seat Assistant",
+  "version": "1.0.0",
+  "description": "Smart seat-selection assistant for Bangladesh Railway e-ticket: prioritizes trains, seat classes, window/aisle/legroom preferences, selects seats, and sounds an alarm.",
+  "permissions": [
+    "storage",
+    "notifications"
+  ],
+  "host_permissions": [
+    "https://eticket.railway.gov.bd/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "BD Railway Seat Assistant"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://eticket.railway.gov.bd/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
