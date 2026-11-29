@@ -252,8 +252,8 @@ input:focus {
   border-color: #38BDF8;
 }
 
-/* Child Mode Segmented Group */
-.child-mode-group {
+/* Segmented Group for Repetitions */
+.segmented-group {
   display: grid;
   grid-template-columns: 1.1fr 1.1fr 0.9fr;
   gap: 4px;
@@ -263,18 +263,18 @@ input:focus {
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.child-mode-option {
+.segmented-option {
   position: relative;
   cursor: pointer;
 }
 
-.child-mode-option input {
+.segmented-option input {
   position: absolute;
   opacity: 0;
   pointer-events: none;
 }
 
-.child-mode-btn {
+.segmented-btn {
   display: block;
   text-align: center;
   padding: 7px 4px;
@@ -287,13 +287,13 @@ input:focus {
   user-select: none;
 }
 
-.child-mode-option input:checked + .child-mode-btn {
+.segmented-option input:checked + .segmented-btn {
   background: #0284C7;
   color: #FFFFFF;
   box-shadow: 0 1px 4px rgba(2, 132, 199, 0.4);
 }
 
-.child-input-row {
+.occurrence-row {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -304,23 +304,23 @@ input:focus {
   margin-top: 2px;
 }
 
-.child-input-row.hidden {
+.occurrence-row.hidden {
   display: none;
 }
 
-.child-input-col {
+.occurrence-col {
   flex: 1;
   display: flex;
   flex-direction: column;
   gap: 3px;
 }
 
-.child-input-col label {
+.occurrence-col label {
   font-size: 10px;
   color: #94A3B8;
 }
 
-.child-input-col input {
+.occurrence-col input {
   padding: 6px 8px;
   font-size: 12px;
   text-align: center;
@@ -360,7 +360,7 @@ input:focus {
   display: block;
   text-align: center;
   padding: 8px 6px;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   border-radius: 5px;
   color: #94A3B8;
@@ -472,4 +472,5 @@ input:focus {
   font-size: 11.5px;
   color: #E2E8F0;
   word-break: break-word;
+  line-height: 1.35;
 }

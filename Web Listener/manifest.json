@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Web Listener - Website Monitor & Alert",
-  "version": "1.1",
-  "description": "Periodically checks any webpage. Plays an alert when target text is present or absent in selected elements/children.",
+  "name": "Web Listener - Slot & Webpage Monitor",
+  "version": "2.0",
+  "description": "Periodically checks websites for slot booking, exams, and marathons. Triggers loud alarms when text appears or disappears from specific class repetitions.",
   "permissions": [
     "alarms",
     "storage",

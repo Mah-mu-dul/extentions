@@ -13,10 +13,10 @@
     <div class="header">
       <div class="title-group">
         <h1 class="title">Web Listener</h1>
-        <p class="subtitle">Website Change & Alert Monitor</p>
+        <p class="subtitle">Slot Booking &amp; Text Alert Monitor</p>
       </div>
       <div class="toggle-wrap">
-        <label class="switch" title="Enable or Pause Monitoring">
+        <label class="switch" title="Toggle Monitoring On/Off">
           <input type="checkbox" id="enabled" checked>
           <span class="slider"></span>
         </label>
@@ -25,7 +25,7 @@
 
     <!-- Active Alarm Alert Box (Shown when ringing) -->
     <div class="alarm-box hidden" id="alarm-box">
-      <div class="alarm-msg" id="alarm-msg">🚨 ALERT TRIGGERED! Condition satisfied!</div>
+      <div class="alarm-msg" id="alarm-msg">🚨 ALERT TRIGGERED! Slot condition met!</div>
       <button type="button" class="btn btn-stop-alarm" id="btn-stop-alarm">🔇 STOP ALARM SOUND</button>
     </div>
 
@@ -38,14 +38,16 @@
       </div>
     </div>
 
-    <!-- Form Inputs -->
+    <!-- Main Form -->
     <div class="form">
 
+      <!-- Website URL -->
       <div class="field">
         <label for="url">Website URL</label>
-        <input type="url" id="url" placeholder="https://example.com" required>
+        <input type="url" id="url" placeholder="https://example.com/slots" required>
       </div>
 
+      <!-- Check Interval -->
       <div class="field">
         <label>Check Every</label>
         <div class="time-input-group">
@@ -61,80 +63,84 @@
         </div>
       </div>
 
+      <!-- Class Name or ID -->
       <div class="field">
-        <label for="className">Class Name, Partial Class, or Selector</label>
-        <input type="text" id="className" value="" placeholder="e.g. card, tr, my-table, price-box">
-        <span class="field-help">Finds text under all nested tags (&lt;td&gt;, &lt;p&gt;, &lt;a&gt; links, &lt;span&gt;, etc.)</span>
+        <label for="targetSelector">Class Name or ID (or Partial Class)</label>
+        <input type="text" id="targetSelector" value="" placeholder="e.g. _card_, slot-box, .btn, #slot-list" required>
+        <span class="field-help">Matches partial classes (e.g. "_card_"), exact classes, IDs, or tags</span>
       </div>
 
-      <!-- Child Element Targeting with Dedicated Range & Single Controls -->
+      <!-- Repetition / Occurrence Selection -->
       <div class="field">
-        <label>Child Targeting (N-th Child)</label>
-        <div class="child-mode-group">
-          <label class="child-mode-option">
-            <input type="radio" name="childMode" id="childMode-all" value="all" checked>
-            <span class="child-mode-btn">All Children</span>
+        <label>Class Repetition / Occurrence</label>
+        <div class="segmented-group">
+          <label class="segmented-option">
+            <input type="radio" name="occurrenceMode" id="occ-all" value="all" checked>
+            <span class="segmented-btn">All Repetitions</span>
           </label>
-          <label class="child-mode-option">
-            <input type="radio" name="childMode" id="childMode-single" value="single">
-            <span class="child-mode-btn">Specific Child</span>
+          <label class="segmented-option">
+            <input type="radio" name="occurrenceMode" id="occ-single" value="single">
+            <span class="segmented-btn">Specific (N-th)</span>
           </label>
-          <label class="child-mode-option">
-            <input type="radio" name="childMode" id="childMode-range" value="range">
-            <span class="child-mode-btn">Range</span>
+          <label class="segmented-option">
+            <input type="radio" name="occurrenceMode" id="occ-range" value="range">
+            <span class="segmented-btn">Range</span>
           </label>
         </div>
 
-        <!-- Single Child Input (shown when Specific Child selected) -->
-        <div class="child-input-row hidden" id="single-child-wrap">
-          <div class="child-input-col">
-            <label for="nthChildSingle">Child #</label>
-            <input type="number" id="nthChildSingle" min="1" max="1000" value="2" placeholder="e.g. 2">
+        <!-- Single Repetition (shown when Specific selected) -->
+        <div class="occurrence-row hidden" id="single-occ-wrap">
+          <div class="occurrence-col">
+            <label for="occurrenceSingle">Repetition # (1-based)</label>
+            <input type="number" id="occurrenceSingle" min="1" max="1000" value="2" placeholder="e.g. 2">
           </div>
         </div>
 
-        <!-- Range Inputs (shown when Range selected) -->
-        <div class="child-input-row hidden" id="range-child-wrap">
-          <div class="child-input-col">
-            <label for="nthChildFrom">From Child #</label>
-            <input type="number" id="nthChildFrom" min="1" max="1000" value="1" placeholder="e.g. 1">
+        <!-- Range Repetition (shown when Range selected) -->
+        <div class="occurrence-row hidden" id="range-occ-wrap">
+          <div class="occurrence-col">
+            <label for="occurrenceFrom">From Repetition #</label>
+            <input type="number" id="occurrenceFrom" min="1" max="1000" value="2" placeholder="e.g. 2">
           </div>
           <span class="range-arrow">➔</span>
-          <div class="child-input-col">
-            <label for="nthChildTo">To Child #</label>
-            <input type="number" id="nthChildTo" min="1" max="1000" value="5" placeholder="e.g. 5">
+          <div class="occurrence-col">
+            <label for="occurrenceTo">To Repetition #</label>
+            <input type="number" id="occurrenceTo" min="1" max="1000" value="5" placeholder="e.g. 5">
           </div>
         </div>
 
-        <input type="hidden" id="nthChild" value="all">
-        <span class="field-help" id="child-help">Checks all tags &amp; children under the matched element(s)</span>
+        <span class="field-help" id="occ-help">Checks all children and text inside every matching repetition</span>
       </div>
 
+      <!-- Seek Text -->
       <div class="field">
         <label for="seekText">Text to Seek</label>
-        <input type="text" id="seekText" value="" placeholder="e.g. In Stock, Available, Coming Soon" required>
+        <input type="text" id="seekText" value="" placeholder="e.g. Sold Out, Coming Soon, Available" required>
+        <span class="field-help">Searches text and attributes across all children of the target div</span>
       </div>
 
+      <!-- Alert Trigger Condition -->
       <div class="field">
-        <label>Beep / Alert When</label>
+        <label>Trigger Alarm When</label>
         <div class="condition-group">
           <label class="condition-option">
             <input type="radio" name="alertCondition" id="cond-absent" value="absent" checked>
-            <span class="condition-btn condition-absent">Text is ABSENT</span>
+            <span class="condition-btn condition-absent">Text is ABSENT (Missing)</span>
           </label>
           <label class="condition-option">
             <input type="radio" name="alertCondition" id="cond-present" value="present">
-            <span class="condition-btn condition-present">Text is PRESENT</span>
+            <span class="condition-btn condition-present">Text is PRESENT (Found)</span>
           </label>
         </div>
       </div>
 
+      <!-- Dynamic Rule Hint -->
       <div class="rule-hint" id="rule-hint">
         ℹ️ <strong>Rule:</strong> <span id="hint-desc">Loading rule...</span>
       </div>
 
       <!-- Action Buttons -->
-      <button type="button" class="btn btn-save" id="btn-save">Save & Start Monitoring</button>
+      <button type="button" class="btn btn-save" id="btn-save">Save &amp; Start Monitoring</button>
 
       <div class="row-btns">
         <button type="button" class="btn btn-secondary" id="btn-check-now">Check Now</button>
@@ -145,8 +151,8 @@
 
     <!-- Last Check Result -->
     <div class="result-box">
-      <div class="result-label">Last Check:</div>
-      <div class="result-value" id="result-value">Waiting for check...</div>
+      <div class="result-label">Last Check Result:</div>
+      <div class="result-value" id="result-value">Waiting for first check...</div>
     </div>
 
   </div>

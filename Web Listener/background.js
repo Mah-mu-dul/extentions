@@ -1,13 +1,16 @@
-// Background Service Worker
+// Background Service Worker - Web Listener
 
 const ALARM_NAME = 'web_listener_alarm';
 
 const DEFAULTS = {
-  url: 'https://example.com',
+  url: '',
   intervalMin: 1,
   intervalSec: 30,
-  className: '',
-  nthChild: 'all',
+  targetSelector: '',
+  occurrenceMode: 'all',
+  occurrenceSingle: 1,
+  occurrenceFrom: 1,
+  occurrenceTo: 5,
   seekText: '',
   alertCondition: 'absent', // 'absent' | 'present'
   enabled: true,
@@ -26,7 +29,7 @@ async function ensureOffscreen() {
     await chrome.offscreen.createDocument({
       url: 'offscreen.html',
       reasons: ['AUDIO_PLAYBACK', 'DOM_PARSER'],
-      justification: 'Play alarm sound and inspect webpage DOM'
+      justification: 'Play alarm audio and inspect webpage DOM'
     });
   } catch (e) {
     console.warn('Offscreen doc creation warning:', e);
@@ -70,15 +73,7 @@ async function setupAlarm(intervalMin, intervalSec, enabled) {
   const nextCheck = Date.now() + totalSecs * 1000;
   await chrome.storage.local.set({ nextCheckTime: nextCheck });
 
-  let badgeText = '';
-  if (mins > 0 && secs > 0) {
-    badgeText = `${mins}m${secs}s`;
-  } else if (mins > 0) {
-    badgeText = `${mins}m`;
-  } else {
-    badgeText = `${secs}s`;
-  }
-  chrome.action.setBadgeText({ text: badgeText });
+  chrome.action.setBadgeText({ text: getBadgeText({ intervalMin: mins, intervalSec: secs }) });
   chrome.action.setBadgeBackgroundColor({ color: '#0F766E' });
 }
 
@@ -91,7 +86,7 @@ async function executeCheck() {
   if (!targetUrl) {
     await chrome.storage.local.set({
       lastCheckTime: Date.now(),
-      lastCheckResult: 'Please configure a valid Website URL'
+      lastCheckResult: 'Please enter a Website URL.'
     });
     return;
   }
@@ -104,10 +99,12 @@ async function executeCheck() {
   if (!cleanSeek) {
     await chrome.storage.local.set({
       lastCheckTime: Date.now(),
-      lastCheckResult: 'Please specify "Text to Seek"'
+      lastCheckResult: 'Please enter "Text to Seek".'
     });
     return;
   }
+
+  const selector = (settings.targetSelector || settings.className || '').trim();
 
   try {
     const urlObj = new URL(targetUrl);
@@ -123,12 +120,14 @@ async function executeCheck() {
 
     await ensureOffscreen();
 
-    // Check with offscreen DOMParser
     chrome.runtime.sendMessage({
       type: 'CHECK_HTML',
       html,
-      className: settings.className,
-      nthChild: settings.nthChild,
+      targetSelector: selector,
+      occurrenceMode: settings.occurrenceMode || 'all',
+      occurrenceSingle: settings.occurrenceSingle || 1,
+      occurrenceFrom: settings.occurrenceFrom || 1,
+      occurrenceTo: settings.occurrenceTo || 5,
       seekText: cleanSeek
     }, async response => {
       const now = Date.now();
@@ -136,7 +135,7 @@ async function executeCheck() {
       if (!response) {
         await chrome.storage.local.set({
           lastCheckTime: now,
-          lastCheckResult: 'Error parsing response from offscreen document'
+          lastCheckResult: 'Error parsing response from offscreen document.'
         });
         return;
       }
@@ -152,20 +151,19 @@ async function executeCheck() {
       const alertCondition = settings.alertCondition || 'absent';
       const textPresent = !!response.textPresent;
 
-      // Determine whether alarm should trigger
+      // Condition: alarm when present OR alarm when absent
       const shouldAlarm = (alertCondition === 'present') ? textPresent : !textPresent;
-
       const totalSecs = Math.max(5, (parseInt(settings.intervalMin || 0, 10) * 60) + parseInt(settings.intervalSec || 0, 10));
 
       if (shouldAlarm) {
-        // TRIGGER LOUD ALARM!
+        // TRIGGER ALARM!
         const alertMsg = alertCondition === 'present'
-          ? `Text "${cleanSeek}" was DETECTED on page!`
-          : `Text "${cleanSeek}" is MISSING / NO LONGER PRESENT!`;
+          ? `Text "${cleanSeek}" was DETECTED in ${response.occurrenceSummary || 'target'}!`
+          : `Text "${cleanSeek}" is MISSING from ${response.occurrenceSummary || 'target'}! Slot may be open!`;
 
         const detailedResult = alertCondition === 'present'
-          ? `🚨 ALERT: "${cleanSeek}" was FOUND! (Snippet: "${response.snippet || ''}")`
-          : `🚨 ALERT: "${cleanSeek}" is MISSING! (Snippet: "${response.snippet || 'None'}")`;
+          ? `🚨 ALERT: "${cleanSeek}" was FOUND in Repetition #${response.matchedRepetitionIndex || '1'}! (${response.snippet})`
+          : `🚨 ALERT: "${cleanSeek}" is MISSING! (Found: ${response.totalMatched} matching elements on page)`;
 
         console.log(`[Web Listener] 🚨 ${alertMsg}`);
 
@@ -179,31 +177,31 @@ async function executeCheck() {
         chrome.action.setBadgeText({ text: 'ALERT' });
         chrome.action.setBadgeBackgroundColor({ color: '#DC2626' });
 
-        // Play sound via offscreen
+        // Play loud siren sound
         chrome.runtime.sendMessage({ type: 'START_ALARM' });
 
-        // Desktop notification
-        chrome.notifications.create('web_listener_alert', {
+        // Show Desktop Notification
+        chrome.notifications.create('web_listener_slot_alert', {
           type: 'basic',
           iconUrl: 'icons/icon128.png',
           title: '🚨 Web Listener Alert!',
-          message: `${alertMsg} Click to view website.`,
+          message: `${alertMsg} Click to open website.`,
           priority: 2,
           requireInteraction: true
         });
 
-        // Open target website tab
+        // Auto open target booking tab
         try {
           chrome.tabs.create({ url: targetUrl, active: true });
         } catch (_) {}
 
       } else {
-        // CONDITION IS NOT MET -> STAY SILENT!
+        // CONDITION NOT MET -> REMAIN SILENT
         const silentMsg = alertCondition === 'present'
-          ? `Silent: "${cleanSeek}" not found (Snippet: "${response.snippet || 'None'}")`
-          : `Silent: "${cleanSeek}" is present (Matches: "${response.snippet || ''}")`;
+          ? `Silent: "${cleanSeek}" not found across ${response.occurrenceSummary || 'target'} (${response.totalMatched || 0} total found)`
+          : `Silent: "${cleanSeek}" is present in ${response.occurrenceSummary || 'target'} (${response.snippet})`;
 
-        console.log(`[Web Listener] Condition satisfied. Stays silent.`);
+        console.log(`[Web Listener] Silent. Condition not met.`);
 
         await chrome.storage.local.set({
           isAlarming: false,
