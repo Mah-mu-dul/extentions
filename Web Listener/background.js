@@ -3,12 +3,13 @@
 const ALARM_NAME = 'web_listener_alarm';
 
 const DEFAULTS = {
-  url: 'https://www.dhakainternationalmarathon.org',
+  url: 'https://example.com',
   intervalMin: 1,
   intervalSec: 30,
-  className: '_card_7xci0_108',
-  nthChild: 2,
-  seekText: 'comming soon',
+  className: '',
+  nthChild: 'all',
+  seekText: '',
+  alertCondition: 'absent', // 'absent' | 'present'
   enabled: true,
   isAlarming: false,
   lastCheckTime: null,
@@ -36,6 +37,14 @@ async function ensureOffscreen() {
 async function getSettings() {
   const data = await chrome.storage.local.get(null);
   return { ...DEFAULTS, ...data };
+}
+
+function getBadgeText(settings) {
+  const m = parseInt(settings.intervalMin, 10) || 0;
+  const s = parseInt(settings.intervalSec, 10) || 0;
+  if (m > 0 && s > 0) return `${m}m${s}s`;
+  if (m > 0) return `${m}m`;
+  return `${s}s`;
 }
 
 // Set up periodic alarm with min and sec
@@ -78,8 +87,30 @@ async function executeCheck() {
   const settings = await getSettings();
   if (!settings.enabled) return;
 
+  let targetUrl = (settings.url || '').trim();
+  if (!targetUrl) {
+    await chrome.storage.local.set({
+      lastCheckTime: Date.now(),
+      lastCheckResult: 'Please configure a valid Website URL'
+    });
+    return;
+  }
+
+  if (!/^https?:\/\//i.test(targetUrl)) {
+    targetUrl = 'https://' + targetUrl;
+  }
+
+  const cleanSeek = (settings.seekText || '').trim();
+  if (!cleanSeek) {
+    await chrome.storage.local.set({
+      lastCheckTime: Date.now(),
+      lastCheckResult: 'Please specify "Text to Seek"'
+    });
+    return;
+  }
+
   try {
-    const urlObj = new URL(settings.url);
+    const urlObj = new URL(targetUrl);
     urlObj.searchParams.set('_t', Date.now().toString());
 
     const res = await fetch(urlObj.toString(), {
@@ -87,7 +118,7 @@ async function executeCheck() {
       headers: { 'Cache-Control': 'no-cache' }
     });
 
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
     const html = await res.text();
 
     await ensureOffscreen();
@@ -98,37 +129,50 @@ async function executeCheck() {
       html,
       className: settings.className,
       nthChild: settings.nthChild,
-      seekText: settings.seekText
+      seekText: cleanSeek
     }, async response => {
       const now = Date.now();
 
       if (!response) {
         await chrome.storage.local.set({
           lastCheckTime: now,
-          lastCheckResult: 'Error parsing response'
+          lastCheckResult: 'Error parsing response from offscreen document'
         });
         return;
       }
 
-      if (response.textPresent) {
-        // TEXT IS PRESENT -> BE SILENT!
-        console.log(`[Web Listener] Text "${settings.seekText}" is present. Stays silent.`);
-        const totalSecs = Math.max(5, (parseInt(settings.intervalMin || 0, 10) * 60) + parseInt(settings.intervalSec || 0, 10));
+      if (response.error) {
         await chrome.storage.local.set({
-          isAlarming: false,
           lastCheckTime: now,
-          nextCheckTime: now + totalSecs * 1000,
-          lastCheckResult: `Silent: "${response.childText}" matches "${settings.seekText}"`
+          lastCheckResult: `Parse error: ${response.error}`
         });
-        chrome.action.setBadgeText({ text: getBadgeText(settings) });
-        chrome.action.setBadgeBackgroundColor({ color: '#0F766E' });
-      } else {
-        // TEXT IS NOT PRESENT -> PLAY LOUD ALARM!
-        console.log(`[Web Listener] 🚨 Text "${settings.seekText}" is NOT present! PLAYING LOUD ALARM!`);
+        return;
+      }
+
+      const alertCondition = settings.alertCondition || 'absent';
+      const textPresent = !!response.textPresent;
+
+      // Determine whether alarm should trigger
+      const shouldAlarm = (alertCondition === 'present') ? textPresent : !textPresent;
+
+      const totalSecs = Math.max(5, (parseInt(settings.intervalMin || 0, 10) * 60) + parseInt(settings.intervalSec || 0, 10));
+
+      if (shouldAlarm) {
+        // TRIGGER LOUD ALARM!
+        const alertMsg = alertCondition === 'present'
+          ? `Text "${cleanSeek}" was DETECTED on page!`
+          : `Text "${cleanSeek}" is MISSING / NO LONGER PRESENT!`;
+
+        const detailedResult = alertCondition === 'present'
+          ? `🚨 ALERT: "${cleanSeek}" was FOUND! (Snippet: "${response.snippet || ''}")`
+          : `🚨 ALERT: "${cleanSeek}" is MISSING! (Snippet: "${response.snippet || 'None'}")`;
+
+        console.log(`[Web Listener] 🚨 ${alertMsg}`);
+
         await chrome.storage.local.set({
           isAlarming: true,
           lastCheckTime: now,
-          lastCheckResult: `🚨 ALERT: "${settings.seekText}" is MISSING! (Found: "${response.childText || 'None'}")`
+          lastCheckResult: detailedResult
         });
 
         // Set badge
@@ -139,19 +183,37 @@ async function executeCheck() {
         chrome.runtime.sendMessage({ type: 'START_ALARM' });
 
         // Desktop notification
-        chrome.notifications.create('marathon_alert', {
+        chrome.notifications.create('web_listener_alert', {
           type: 'basic',
           iconUrl: 'icons/icon128.png',
-          title: '🚨 MARATHON REGISTRATION IS OPEN!',
-          message: `The text "${settings.seekText}" is no longer present! Grab your slot now!`,
+          title: '🚨 Web Listener Alert!',
+          message: `${alertMsg} Click to view website.`,
           priority: 2,
           requireInteraction: true
         });
 
-        // Auto open registration tab
+        // Open target website tab
         try {
-          chrome.tabs.create({ url: settings.url, active: true });
+          chrome.tabs.create({ url: targetUrl, active: true });
         } catch (_) {}
+
+      } else {
+        // CONDITION IS NOT MET -> STAY SILENT!
+        const silentMsg = alertCondition === 'present'
+          ? `Silent: "${cleanSeek}" not found (Snippet: "${response.snippet || 'None'}")`
+          : `Silent: "${cleanSeek}" is present (Matches: "${response.snippet || ''}")`;
+
+        console.log(`[Web Listener] Condition satisfied. Stays silent.`);
+
+        await chrome.storage.local.set({
+          isAlarming: false,
+          lastCheckTime: now,
+          nextCheckTime: now + totalSecs * 1000,
+          lastCheckResult: silentMsg
+        });
+
+        chrome.action.setBadgeText({ text: getBadgeText(settings) });
+        chrome.action.setBadgeBackgroundColor({ color: '#0F766E' });
       }
     });
 
@@ -162,14 +224,6 @@ async function executeCheck() {
       lastCheckResult: `Network Error: ${err.message}`
     });
   }
-}
-
-function getBadgeText(settings) {
-  const m = parseInt(settings.intervalMin, 10) || 0;
-  const s = parseInt(settings.intervalSec, 10) || 0;
-  if (m > 0 && s > 0) return `${m}m${s}s`;
-  if (m > 0) return `${m}m`;
-  return `${s}s`;
 }
 
 // Stop alarm sound
@@ -185,7 +239,13 @@ async function stopAlarm() {
 // Notification click opens URL
 chrome.notifications.onClicked.addListener(async () => {
   const settings = await getSettings();
-  chrome.tabs.create({ url: settings.url, active: true });
+  if (settings.url) {
+    let targetUrl = settings.url.trim();
+    if (!/^https?:\/\//i.test(targetUrl)) {
+      targetUrl = 'https://' + targetUrl;
+    }
+    chrome.tabs.create({ url: targetUrl, active: true });
+  }
 });
 
 // Periodic alarm handler

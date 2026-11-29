@@ -6,7 +6,7 @@
 }
 
 body {
-  width: 360px;
+  width: 370px;
   background-color: #0F172A;
   color: #F8FAFC;
   padding: 16px;
@@ -37,6 +37,7 @@ body {
 .subtitle {
   font-size: 11px;
   color: #94A3B8;
+  margin-top: 1px;
 }
 
 /* Toggle Switch */
@@ -107,7 +108,8 @@ input:checked + .slider:before {
 .alarm-msg {
   font-weight: 700;
   color: #FEF2F2;
-  font-size: 13px;
+  font-size: 12.5px;
+  line-height: 1.4;
 }
 
 .btn-stop-alarm {
@@ -185,9 +187,15 @@ input:checked + .slider:before {
   gap: 4px;
 }
 
+.field-help {
+  font-size: 10px;
+  color: #64748B;
+  line-height: 1.2;
+}
+
 .row-2 {
   display: grid;
-  grid-template-columns: 1.35fr 1fr;
+  grid-template-columns: 1.2fr 1fr;
   gap: 10px;
 }
 
@@ -206,7 +214,7 @@ input:checked + .slider:before {
 
 .time-col input {
   width: 100%;
-  padding-right: 26px;
+  padding-right: 24px;
   padding-left: 6px;
   text-align: center;
 }
@@ -233,7 +241,9 @@ label {
   color: #94A3B8;
 }
 
-input {
+input[type="text"],
+input[type="url"],
+input[type="number"] {
   background: #1E293B;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 6px;
@@ -241,27 +251,91 @@ input {
   color: #F8FAFC;
   font-size: 12.5px;
   outline: none;
+  transition: border-color 0.15s;
 }
 
 input:focus {
   border-color: #38BDF8;
 }
 
+/* Condition Toggle Group */
+.condition-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: #0B1120;
+  padding: 3px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.condition-option {
+  position: relative;
+  cursor: pointer;
+}
+
+.condition-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.condition-btn {
+  display: block;
+  text-align: center;
+  padding: 8px 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: 5px;
+  color: #94A3B8;
+  background: transparent;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+
+.condition-option input:checked + .condition-btn.condition-absent {
+  background: #DC2626;
+  color: #FFFFFF;
+  box-shadow: 0 1px 4px rgba(220, 38, 38, 0.4);
+}
+
+.condition-option input:checked + .condition-btn.condition-present {
+  background: #059669;
+  color: #FFFFFF;
+  box-shadow: 0 1px 4px rgba(5, 150, 105, 0.4);
+}
+
+/* Rule Hint */
 .rule-hint {
   font-size: 11px;
   color: #CBD5E1;
-  background: rgba(56, 189, 248, 0.1);
+  background: rgba(56, 189, 248, 0.08);
   border: 1px solid rgba(56, 189, 248, 0.2);
   padding: 8px 10px;
   border-radius: 6px;
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 .rule-hint code {
   color: #FCD34D;
-  background: rgba(0, 0, 0, 0.3);
+  background: rgba(0, 0, 0, 0.35);
   padding: 1px 4px;
   border-radius: 3px;
+  font-size: 11px;
+}
+
+.rule-hint strong {
+  color: #F8FAFC;
+}
+
+.rule-hint .highlight-alarm {
+  color: #F87171;
+  font-weight: 700;
+}
+
+.rule-hint .highlight-silent {
+  color: #34D399;
+  font-weight: 700;
 }
 
 /* Buttons */
@@ -276,13 +350,13 @@ input:focus {
 }
 
 .btn-save {
-  background: #10B981;
+  background: #0284C7;
   color: white;
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
 .btn-save:hover {
-  background: #059669;
+  background: #0369A1;
 }
 
 .row-btns {

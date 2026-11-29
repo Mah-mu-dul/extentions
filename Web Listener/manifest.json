@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Web Listener - Dhaka Marathon Alert",
-  "version": "1.0",
-  "description": "Checks a URL periodically. Plays a loud sound when the specified text is no longer present in a class's nth-child.",
+  "name": "Web Listener - Website Monitor & Alert",
+  "version": "1.1",
+  "description": "Periodically checks any webpage. Plays an alert when target text is present or absent in selected elements/children.",
   "permissions": [
     "alarms",
     "storage",

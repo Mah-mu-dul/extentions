@@ -6,16 +6,16 @@ const elIntervalSec = document.getElementById('intervalSec');
 const elClassName = document.getElementById('className');
 const elNthChild = document.getElementById('nthChild');
 const elSeekText = document.getElementById('seekText');
+const elCondAbsent = document.getElementById('cond-absent');
+const elCondPresent = document.getElementById('cond-present');
 const elEnabled = document.getElementById('enabled');
 
-const elHintChild = document.getElementById('hint-child');
-const elHintClass = document.getElementById('hint-class');
-const elHintText = document.getElementById('hint-text');
-
+const elHintDesc = document.getElementById('hint-desc');
 const elStatusDot = document.getElementById('status-dot');
 const elStatusText = document.getElementById('status-text');
 const elCountdownText = document.getElementById('countdown-text');
 const elAlarmBox = document.getElementById('alarm-box');
+const elAlarmMsg = document.getElementById('alarm-msg');
 const elResultValue = document.getElementById('result-value');
 
 const btnSave = document.getElementById('btn-save');
@@ -25,6 +25,17 @@ const btnStopAlarm = document.getElementById('btn-stop-alarm');
 
 let countdownInterval = null;
 let nextCheckTimestamp = null;
+
+// Helper: Escape HTML strings for safe innerHTML injection
+function escapeHtml(str) {
+  if (!str) return '';
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
 
 // Helper: Format seconds to "X min Y sec"
 function formatMinSecStyle(totalSeconds) {
@@ -37,16 +48,62 @@ function formatMinSecStyle(totalSeconds) {
   return `${padMin} min ${padSec} sec`;
 }
 
-// Update rule hint text as user inputs
+function getSelectedCondition() {
+  return elCondPresent.checked ? 'present' : 'absent';
+}
+
+function setSelectedCondition(val) {
+  if (val === 'present') {
+    elCondPresent.checked = true;
+  } else {
+    elCondAbsent.checked = true;
+  }
+}
+
+function formatChildDescription(val) {
+  const trimmed = (val !== undefined && val !== null) ? String(val).trim() : 'all';
+  const lower = trimmed.toLowerCase();
+
+  if (!trimmed || lower === 'all' || lower === '*' || lower === '0') {
+    return 'all children';
+  }
+
+  const rangeMatch = trimmed.match(/^(\d+)\s*(?:-|–|\.\.|to|:)\s*(\d+)$/);
+  if (rangeMatch) {
+    return `children #${rangeMatch[1]} to #${rangeMatch[2]}`;
+  }
+
+  if (trimmed.includes(',') || trimmed.includes(' ')) {
+    return `children [${trimmed}]`;
+  }
+
+  const singleNum = parseInt(trimmed, 10);
+  if (!isNaN(singleNum)) {
+    return `child #${singleNum}`;
+  }
+
+  return `child (${trimmed})`;
+}
+
+// Update rule hint text as user inputs or toggles
 function updateHints() {
-  elHintChild.textContent = elNthChild.value || '2';
-  elHintClass.textContent = elClassName.value || '_card_7xci0_108';
-  elHintText.textContent = elSeekText.value || 'comming soon';
+  const childDesc = formatChildDescription(elNthChild.value);
+  const targetClass = elClassName.value.trim() || 'matching element';
+  const seek = elSeekText.value.trim() || '...';
+  const condition = getSelectedCondition();
+
+  if (condition === 'absent') {
+    elHintDesc.innerHTML = `If ${childDesc} of <code>${escapeHtml(targetClass)}</code> contains "<strong>${escapeHtml(seek)}</strong>", it stays <span class="highlight-silent">SILENT</span>. If not found (<span class="highlight-alarm">ABSENT</span>), it <span class="highlight-alarm">PLAYS LOUD ALARM</span>!`;
+  } else {
+    elHintDesc.innerHTML = `If ${childDesc} of <code>${escapeHtml(targetClass)}</code> contains "<strong>${escapeHtml(seek)}</strong>", it <span class="highlight-alarm">PLAYS LOUD ALARM</span> (<span class="highlight-silent">PRESENT</span>)! If not found, it stays <span class="highlight-silent">SILENT</span>.`;
+  }
 }
 
 elNthChild.addEventListener('input', updateHints);
 elClassName.addEventListener('input', updateHints);
 elSeekText.addEventListener('input', updateHints);
+elCondAbsent.addEventListener('change', updateHints);
+elCondPresent.addEventListener('change', updateHints);
 
 // Live countdown timer in min sec format
 function startCountdown(nextCheckTime) {
@@ -84,8 +141,9 @@ function loadData() {
     if (data.intervalMin !== undefined) elIntervalMin.value = data.intervalMin;
     if (data.intervalSec !== undefined) elIntervalSec.value = data.intervalSec;
     if (data.className !== undefined) elClassName.value = data.className;
-    if (data.nthChild !== undefined) elNthChild.value = data.nthChild;
+    if (data.nthChild !== undefined) elNthChild.value = String(data.nthChild);
     if (data.seekText !== undefined) elSeekText.value = data.seekText;
+    if (data.alertCondition !== undefined) setSelectedCondition(data.alertCondition);
     if (data.enabled !== undefined) elEnabled.checked = data.enabled;
 
     updateHints();
@@ -99,7 +157,15 @@ function loadData() {
       elAlarmBox.classList.remove('hidden');
       elStatusDot.className = 'status-dot alert';
       elStatusText.textContent = '🚨 LOUD ALARM ACTIVE!';
-      elCountdownText.textContent = 'Registration is OPEN!';
+
+      const cond = data.alertCondition || 'absent';
+      if (cond === 'present') {
+        elAlarmMsg.textContent = `🚨 ALERT: Target text "${data.seekText || ''}" was DETECTED!`;
+        elCountdownText.textContent = 'Text is PRESENT!';
+      } else {
+        elAlarmMsg.textContent = `🚨 ALERT: Target text "${data.seekText || ''}" is MISSING!`;
+        elCountdownText.textContent = 'Text is ABSENT!';
+      }
     } else {
       elAlarmBox.classList.add('hidden');
       if (data.enabled === false) {
@@ -137,13 +203,20 @@ btnSave.addEventListener('click', () => {
   elIntervalMin.value = correctedM;
   elIntervalSec.value = correctedS;
 
+  let cleanedUrl = elUrl.value.trim();
+  if (cleanedUrl && !/^https?:\/\//i.test(cleanedUrl)) {
+    cleanedUrl = 'https://' + cleanedUrl;
+    elUrl.value = cleanedUrl;
+  }
+
   const settings = {
-    url: elUrl.value.trim(),
+    url: cleanedUrl,
     intervalMin: correctedM,
     intervalSec: correctedS,
     className: elClassName.value.trim(),
-    nthChild: Math.max(1, parseInt(elNthChild.value, 10) || 2),
+    nthChild: elNthChild.value.trim() || 'all',
     seekText: elSeekText.value.trim(),
+    alertCondition: getSelectedCondition(),
     enabled: elEnabled.checked
   };
 
@@ -162,18 +235,27 @@ elEnabled.addEventListener('change', () => {
   const m = Math.max(0, parseInt(elIntervalMin.value, 10) || 0);
   const s = Math.max(0, Math.min(59, parseInt(elIntervalSec.value, 10) || 0));
 
+  let cleanedUrl = elUrl.value.trim();
+  if (cleanedUrl && !/^https?:\/\//i.test(cleanedUrl)) {
+    cleanedUrl = 'https://' + cleanedUrl;
+    elUrl.value = cleanedUrl;
+  }
+
+  const settings = {
+    url: cleanedUrl,
+    intervalMin: m,
+    intervalSec: s,
+    className: elClassName.value.trim(),
+    nthChild: elNthChild.value.trim() || 'all',
+    seekText: elSeekText.value.trim(),
+    alertCondition: getSelectedCondition(),
+    enabled: elEnabled.checked
+  };
+
   chrome.storage.local.set({ enabled: elEnabled.checked }, () => {
     chrome.runtime.sendMessage({
       type: 'SAVE_SETTINGS',
-      settings: {
-        url: elUrl.value.trim(),
-        intervalMin: m,
-        intervalSec: s,
-        className: elClassName.value.trim(),
-        nthChild: Math.max(1, parseInt(elNthChild.value, 10) || 2),
-        seekText: elSeekText.value.trim(),
-        enabled: elEnabled.checked
-      }
+      settings
     }, loadData);
   });
 });

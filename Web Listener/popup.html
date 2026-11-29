@@ -13,10 +13,10 @@
     <div class="header">
       <div class="title-group">
         <h1 class="title">Web Listener</h1>
-        <p class="subtitle">Dhaka Marathon Registration Alert</p>
+        <p class="subtitle">Website Change & Alert Monitor</p>
       </div>
       <div class="toggle-wrap">
-        <label class="switch">
+        <label class="switch" title="Enable or Pause Monitoring">
           <input type="checkbox" id="enabled" checked>
           <span class="slider"></span>
         </label>
@@ -25,8 +25,8 @@
 
     <!-- Active Alarm Alert Box (Shown when ringing) -->
     <div class="alarm-box hidden" id="alarm-box">
-      <div class="alarm-msg">🚨 REGISTRATION OPEN! Text is missing!</div>
-      <button type="button" class="btn btn-stop-alarm" id="btn-stop-alarm">🔇 STOP LOUD SOUND</button>
+      <div class="alarm-msg" id="alarm-msg">🚨 ALERT TRIGGERED! Condition satisfied!</div>
+      <button type="button" class="btn btn-stop-alarm" id="btn-stop-alarm">🔇 STOP ALARM SOUND</button>
     </div>
 
     <!-- Live Status Pill -->
@@ -43,12 +43,12 @@
 
       <div class="field">
         <label for="url">Website URL</label>
-        <input type="url" id="url" value="https://www.dhakainternationalmarathon.org" required>
+        <input type="url" id="url" placeholder="https://example.com" required>
       </div>
 
       <div class="row-2">
         <div class="field">
-          <label>Check Every (min : sec)</label>
+          <label>Check Every</label>
           <div class="time-input-group">
             <div class="time-col">
               <input type="number" id="intervalMin" min="0" max="1440" value="1" placeholder="min" required>
@@ -61,24 +61,40 @@
             </div>
           </div>
         </div>
+
         <div class="field">
-          <label for="nthChild">N-th Child</label>
-          <input type="number" id="nthChild" min="1" max="50" value="2" required>
+          <label for="nthChild">Child Element(s)</label>
+          <input type="text" id="nthChild" value="all" placeholder="e.g. 2, 1-4, all" required>
         </div>
       </div>
 
       <div class="field">
-        <label for="className">Class Name (or Tag)</label>
-        <input type="text" id="className" value="_card_7xci0_108" placeholder="e.g. _card_7xci0_108 or article" required>
+        <label for="className">Class Name, Partial Class, or Selector</label>
+        <input type="text" id="className" value="" placeholder="e.g. card, price-box, article, #main">
+        <span class="field-help">Matches partial classes (e.g. "card"), exact classes, tags, or CSS selectors</span>
       </div>
 
       <div class="field">
-        <label for="seekText">Text to Seek (Silent when present)</label>
-        <input type="text" id="seekText" value="comming soon" placeholder="comming soon" required>
+        <label for="seekText">Text to Seek</label>
+        <input type="text" id="seekText" value="" placeholder="e.g. In Stock, Coming Soon" required>
       </div>
 
-      <div class="rule-hint">
-        ℹ️ <strong>Rule:</strong> If child #<span id="hint-child">2</span> of <code><span id="hint-class">_card_7xci0_108</span></code> contains "<span id="hint-text">comming soon</span>", it stays <strong>SILENT</strong>. If not found, it <strong>PLAYS LOUD AUDIO</strong>!
+      <div class="field">
+        <label>Beep / Alert When</label>
+        <div class="condition-group">
+          <label class="condition-option">
+            <input type="radio" name="alertCondition" id="cond-absent" value="absent" checked>
+            <span class="condition-btn condition-absent">Text is ABSENT</span>
+          </label>
+          <label class="condition-option">
+            <input type="radio" name="alertCondition" id="cond-present" value="present">
+            <span class="condition-btn condition-present">Text is PRESENT</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="rule-hint" id="rule-hint">
+        ℹ️ <strong>Rule:</strong> <span id="hint-desc">Loading rule...</span>
       </div>
 
       <!-- Action Buttons -->
