@@ -10,26 +10,30 @@ A lightweight, general-purpose Chrome Extension (Manifest V3) that periodically 
    - Works on any HTTP / HTTPS website.
    - Fetches fresh content with cache-busting to ensure real-time accuracy.
 
-2. **Flexible Child Element Targeting (`N-th Child`)**
-   - **Specific child:** Enter a single number like `2` (targets the 2nd child).
-   - **Range of children:** Enter ranges like `1-4`, `2-5`, or `1 to 3`.
-   - **All children:** Enter `all` or `*` to inspect all direct child elements (or the element itself if it has no children).
-   - **Selected list:** Enter comma-separated values like `1, 3, 5`.
+2. **Searches ALL Nested Tags Inside Matched Elements**
+   - Inspects **all descendant tags** under the target element or row (`<td>`, `<p>`, `<a>` links, `<span>`, `<div>`, `<button>`, `<li>`, etc.).
+   - Also checks HTML tag attributes such as `href`, `value`, `title`, and `aria-label`.
+   - For example: if you specify a container `div` or a `tr`, it searches through each `td`, `p`, `link`, etc. inside it!
 
-3. **Partial Class Name & Selector Matching**
+3. **Flexible Child Element & Range Targeting (`N-th Child`)**
+   - **All Children:** Inspects all children and every nested tag inside the element.
+   - **Specific Child:** Choose a specific 1-based child number (e.g. child #`2`).
+   - **Range of Children:** Set a custom range with **From Child #** and **To Child #** inputs (e.g. from `1` to `5`).
+
+4. **Partial Class Name & Selector Matching**
    - Supports **partial class names** (e.g. typing `card` matches `_card_7xci0_108`, `product-card-container`, etc.).
    - Supports **exact class names** (with or without leading dot: `card` or `.card`).
-   - Supports **HTML tag names** (e.g. `article`, `section`, `li`, `button`).
+   - Supports **HTML tag names** (e.g. `tr`, `article`, `section`, `li`, `button`).
    - Supports **standard CSS selectors** (e.g. `#main-content`, `div.items > span`).
 
-4. **Alert Condition Toggle (Beep on Present or Absent)**
+5. **Alert Condition Toggle (Beep on Present or Absent)**
    - **Beep when ABSENT:** Stays silent while the seek text is found; triggers a loud alarm when the text is no longer present (ideal for "Coming Soon", "Sold Out", or waiting for a banner to disappear).
    - **Beep when PRESENT:** Stays silent while the seek text is absent; triggers a loud alarm as soon as the text is detected (ideal for "In Stock", "Registration Open", "Tickets Available").
 
-5. **Loud Audio Alarm & Notification**
+6. **Loud Audio Alarm & Notification**
    - Synthesized emergency siren using the Web Audio API (works offline, loud, unblockable in offscreen document).
    - Desktop push notification that opens the target website upon click.
-   - Optional automatic opening of the target page in a new active tab.
+   - Automatic opening of the target page in a new active tab.
    - Convenient **"STOP ALARM SOUND"** and **"Test Sound"** buttons.
 
 ---
@@ -51,8 +55,8 @@ A lightweight, general-purpose Chrome Extension (Manifest V3) that periodically 
 |---|---|---|
 | **Website URL** | Full address of the page you want to monitor | `https://example.com/shop` |
 | **Check Every** | Frequency of automatic background checks (min : sec) | `0 min : 30 sec` or `2 min : 0 sec` |
-| **Child Element(s)** | Which child element(s) of the target to check | `all`, `2`, `1-4`, `1, 3` |
-| **Class Name / Selector** | Partial class, full class, tag, or selector | `card`, `_card_`, `.price`, `article` |
+| **Class Name / Selector** | Partial class, full class, tag, or CSS selector | `card`, `tr`, `my-table`, `price-box` |
+| **Child Targeting** | Choose `All Children`, `Specific Child` (#), or `Range` (From ➔ To) | `All Children`, `Child #2`, `From 1 ➔ 5` |
 | **Text to Seek** | The text snippet to look for (case-insensitive) | `In Stock`, `Coming Soon`, `Register` |
 | **Beep When** | Choose whether to alarm on text appearance or disappearance | `Text is ABSENT` or `Text is PRESENT` |
 
@@ -60,21 +64,21 @@ A lightweight, general-purpose Chrome Extension (Manifest V3) that periodically 
 
 ## 💡 Practical Examples
 
-### 1. Waiting for Registration to Open (Disappearing "Coming Soon")
+### 1. Table Row / Train / Ticket Availability
+- **URL:** `https://example-railway.com/search`
+- **Class Name:** `tr` (or container `div` / table class)
+- **Child Targeting:** `Range` (From `1` to `5`) or `All Children`
+- **Text to Seek:** `Available`
+- **Beep When:** `Text is PRESENT`
+- *Outcome:* Searches each `td`, `p`, `link`, etc. under rows 1 to 5. The moment "Available" appears, the siren sounds!
+
+### 2. Waiting for Registration to Open (Disappearing "Coming Soon")
 - **URL:** `https://www.dhakainternationalmarathon.org`
-- **Class Name:** `_card_` (or `_card_7xci0_108`)
-- **Child Element(s):** `2` (or `all`)
+- **Class Name:** `_card_`
+- **Child Targeting:** `Specific Child` (#`2`) or `All Children`
 - **Text to Seek:** `coming soon`
 - **Beep When:** `Text is ABSENT`
-- *Outcome:* Stays silent while "coming soon" is present. The second registration opens and "coming soon" disappears, the alarm blares!
-
-### 2. Product Restock Alert (Appearing "Add to Cart")
-- **URL:** `https://example-store.com/item/123`
-- **Class Name:** `btn` (or `button`, `buy-box`)
-- **Child Element(s):** `all`
-- **Text to Seek:** `Add to Cart`
-- **Beep When:** `Text is PRESENT`
-- *Outcome:* Stays silent while out of stock. As soon as the button says "Add to Cart", the alarm alerts you immediately.
+- *Outcome:* Stays silent while "coming soon" is present. As soon as it disappears, the alarm alerts you!
 
 ---
 

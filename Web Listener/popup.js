@@ -4,7 +4,18 @@ const elUrl = document.getElementById('url');
 const elIntervalMin = document.getElementById('intervalMin');
 const elIntervalSec = document.getElementById('intervalSec');
 const elClassName = document.getElementById('className');
+
+const elChildModeAll = document.getElementById('childMode-all');
+const elChildModeSingle = document.getElementById('childMode-single');
+const elChildModeRange = document.getElementById('childMode-range');
+const elSingleChildWrap = document.getElementById('single-child-wrap');
+const elRangeChildWrap = document.getElementById('range-child-wrap');
+const elNthChildSingle = document.getElementById('nthChildSingle');
+const elNthChildFrom = document.getElementById('nthChildFrom');
+const elNthChildTo = document.getElementById('nthChildTo');
+const elChildHelp = document.getElementById('child-help');
 const elNthChild = document.getElementById('nthChild');
+
 const elSeekText = document.getElementById('seekText');
 const elCondAbsent = document.getElementById('cond-absent');
 const elCondPresent = document.getElementById('cond-present');
@@ -60,35 +71,75 @@ function setSelectedCondition(val) {
   }
 }
 
-function formatChildDescription(val) {
+function syncChildModeUI() {
+  if (elChildModeRange.checked) {
+    elSingleChildWrap.classList.add('hidden');
+    elRangeChildWrap.classList.remove('hidden');
+    const from = elNthChildFrom.value || '1';
+    const to = elNthChildTo.value || '5';
+    elChildHelp.textContent = `Checks all tags (<td />, <p />, <a />, etc.) inside children #${from} to #${to}`;
+  } else if (elChildModeSingle.checked) {
+    elSingleChildWrap.classList.remove('hidden');
+    elRangeChildWrap.classList.add('hidden');
+    const single = elNthChildSingle.value || '1';
+    elChildHelp.textContent = `Checks all tags (<td />, <p />, <a />, etc.) inside child #${single}`;
+  } else {
+    elSingleChildWrap.classList.add('hidden');
+    elRangeChildWrap.classList.add('hidden');
+    elChildHelp.textContent = 'Checks all tags (<td />, <p />, <a />, etc.) across all children';
+  }
+}
+
+function getCompiledChildValue() {
+  if (elChildModeRange.checked) {
+    const from = Math.max(1, parseInt(elNthChildFrom.value, 10) || 1);
+    const to = Math.max(from, parseInt(elNthChildTo.value, 10) || from);
+    return `${from}-${to}`;
+  }
+  if (elChildModeSingle.checked) {
+    const single = Math.max(1, parseInt(elNthChildSingle.value, 10) || 1);
+    return `${single}`;
+  }
+  return 'all';
+}
+
+function setCompiledChildValue(val) {
   const trimmed = (val !== undefined && val !== null) ? String(val).trim() : 'all';
-  const lower = trimmed.toLowerCase();
-
-  if (!trimmed || lower === 'all' || lower === '*' || lower === '0') {
-    return 'all children';
-  }
-
   const rangeMatch = trimmed.match(/^(\d+)\s*(?:-|–|\.\.|to|:)\s*(\d+)$/);
+
   if (rangeMatch) {
-    return `children #${rangeMatch[1]} to #${rangeMatch[2]}`;
+    elChildModeRange.checked = true;
+    elNthChildFrom.value = rangeMatch[1];
+    elNthChildTo.value = rangeMatch[2];
+  } else {
+    const singleNum = parseInt(trimmed, 10);
+    if (!isNaN(singleNum) && singleNum > 0 && trimmed !== 'all' && trimmed !== '*') {
+      elChildModeSingle.checked = true;
+      elNthChildSingle.value = singleNum;
+    } else {
+      elChildModeAll.checked = true;
+    }
   }
+  syncChildModeUI();
+}
 
-  if (trimmed.includes(',') || trimmed.includes(' ')) {
-    return `children [${trimmed}]`;
+function formatChildDescription() {
+  if (elChildModeRange.checked) {
+    const from = elNthChildFrom.value || '1';
+    const to = elNthChildTo.value || '5';
+    return `children #${from} to #${to} (under each &lt;td&gt;, &lt;p&gt;, &lt;a&gt;, etc.)`;
   }
-
-  const singleNum = parseInt(trimmed, 10);
-  if (!isNaN(singleNum)) {
-    return `child #${singleNum}`;
+  if (elChildModeSingle.checked) {
+    const single = elNthChildSingle.value || '1';
+    return `child #${single} (under each &lt;td&gt;, &lt;p&gt;, &lt;a&gt;, etc.)`;
   }
-
-  return `child (${trimmed})`;
+  return 'all children &amp; nested tags (&lt;td&gt;, &lt;p&gt;, &lt;a&gt;, etc.)';
 }
 
 // Update rule hint text as user inputs or toggles
 function updateHints() {
-  const childDesc = formatChildDescription(elNthChild.value);
-  const targetClass = elClassName.value.trim() || 'matching element';
+  const childDesc = formatChildDescription();
+  const targetClass = elClassName.value.trim() || 'target element';
   const seek = elSeekText.value.trim() || '...';
   const condition = getSelectedCondition();
 
@@ -99,7 +150,14 @@ function updateHints() {
   }
 }
 
-elNthChild.addEventListener('input', updateHints);
+// Child mode change listeners
+elChildModeAll.addEventListener('change', () => { syncChildModeUI(); updateHints(); });
+elChildModeSingle.addEventListener('change', () => { syncChildModeUI(); updateHints(); });
+elChildModeRange.addEventListener('change', () => { syncChildModeUI(); updateHints(); });
+elNthChildSingle.addEventListener('input', () => { syncChildModeUI(); updateHints(); });
+elNthChildFrom.addEventListener('input', () => { syncChildModeUI(); updateHints(); });
+elNthChildTo.addEventListener('input', () => { syncChildModeUI(); updateHints(); });
+
 elClassName.addEventListener('input', updateHints);
 elSeekText.addEventListener('input', updateHints);
 elCondAbsent.addEventListener('change', updateHints);
@@ -141,7 +199,7 @@ function loadData() {
     if (data.intervalMin !== undefined) elIntervalMin.value = data.intervalMin;
     if (data.intervalSec !== undefined) elIntervalSec.value = data.intervalSec;
     if (data.className !== undefined) elClassName.value = data.className;
-    if (data.nthChild !== undefined) elNthChild.value = String(data.nthChild);
+    if (data.nthChild !== undefined) setCompiledChildValue(data.nthChild);
     if (data.seekText !== undefined) elSeekText.value = data.seekText;
     if (data.alertCondition !== undefined) setSelectedCondition(data.alertCondition);
     if (data.enabled !== undefined) elEnabled.checked = data.enabled;
@@ -209,12 +267,14 @@ btnSave.addEventListener('click', () => {
     elUrl.value = cleanedUrl;
   }
 
+  const compiledChild = getCompiledChildValue();
+
   const settings = {
     url: cleanedUrl,
     intervalMin: correctedM,
     intervalSec: correctedS,
     className: elClassName.value.trim(),
-    nthChild: elNthChild.value.trim() || 'all',
+    nthChild: compiledChild,
     seekText: elSeekText.value.trim(),
     alertCondition: getSelectedCondition(),
     enabled: elEnabled.checked
@@ -246,7 +306,7 @@ elEnabled.addEventListener('change', () => {
     intervalMin: m,
     intervalSec: s,
     className: elClassName.value.trim(),
-    nthChild: elNthChild.value.trim() || 'all',
+    nthChild: getCompiledChildValue(),
     seekText: elSeekText.value.trim(),
     alertCondition: getSelectedCondition(),
     enabled: elEnabled.checked

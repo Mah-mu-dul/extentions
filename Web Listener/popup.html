@@ -46,37 +46,73 @@
         <input type="url" id="url" placeholder="https://example.com" required>
       </div>
 
-      <div class="row-2">
-        <div class="field">
-          <label>Check Every</label>
-          <div class="time-input-group">
-            <div class="time-col">
-              <input type="number" id="intervalMin" min="0" max="1440" value="1" placeholder="min" required>
-              <span class="unit-label">min</span>
-            </div>
-            <span class="time-colon">:</span>
-            <div class="time-col">
-              <input type="number" id="intervalSec" min="0" max="59" value="30" placeholder="sec" required>
-              <span class="unit-label">sec</span>
-            </div>
+      <div class="field">
+        <label>Check Every</label>
+        <div class="time-input-group">
+          <div class="time-col">
+            <input type="number" id="intervalMin" min="0" max="1440" value="1" placeholder="min" required>
+            <span class="unit-label">min</span>
           </div>
-        </div>
-
-        <div class="field">
-          <label for="nthChild">Child Element(s)</label>
-          <input type="text" id="nthChild" value="all" placeholder="e.g. 2, 1-4, all" required>
+          <span class="time-colon">:</span>
+          <div class="time-col">
+            <input type="number" id="intervalSec" min="0" max="59" value="30" placeholder="sec" required>
+            <span class="unit-label">sec</span>
+          </div>
         </div>
       </div>
 
       <div class="field">
         <label for="className">Class Name, Partial Class, or Selector</label>
-        <input type="text" id="className" value="" placeholder="e.g. card, price-box, article, #main">
-        <span class="field-help">Matches partial classes (e.g. "card"), exact classes, tags, or CSS selectors</span>
+        <input type="text" id="className" value="" placeholder="e.g. card, tr, my-table, price-box">
+        <span class="field-help">Finds text under all nested tags (&lt;td&gt;, &lt;p&gt;, &lt;a&gt; links, &lt;span&gt;, etc.)</span>
+      </div>
+
+      <!-- Child Element Targeting with Dedicated Range & Single Controls -->
+      <div class="field">
+        <label>Child Targeting (N-th Child)</label>
+        <div class="child-mode-group">
+          <label class="child-mode-option">
+            <input type="radio" name="childMode" id="childMode-all" value="all" checked>
+            <span class="child-mode-btn">All Children</span>
+          </label>
+          <label class="child-mode-option">
+            <input type="radio" name="childMode" id="childMode-single" value="single">
+            <span class="child-mode-btn">Specific Child</span>
+          </label>
+          <label class="child-mode-option">
+            <input type="radio" name="childMode" id="childMode-range" value="range">
+            <span class="child-mode-btn">Range</span>
+          </label>
+        </div>
+
+        <!-- Single Child Input (shown when Specific Child selected) -->
+        <div class="child-input-row hidden" id="single-child-wrap">
+          <div class="child-input-col">
+            <label for="nthChildSingle">Child #</label>
+            <input type="number" id="nthChildSingle" min="1" max="1000" value="2" placeholder="e.g. 2">
+          </div>
+        </div>
+
+        <!-- Range Inputs (shown when Range selected) -->
+        <div class="child-input-row hidden" id="range-child-wrap">
+          <div class="child-input-col">
+            <label for="nthChildFrom">From Child #</label>
+            <input type="number" id="nthChildFrom" min="1" max="1000" value="1" placeholder="e.g. 1">
+          </div>
+          <span class="range-arrow">➔</span>
+          <div class="child-input-col">
+            <label for="nthChildTo">To Child #</label>
+            <input type="number" id="nthChildTo" min="1" max="1000" value="5" placeholder="e.g. 5">
+          </div>
+        </div>
+
+        <input type="hidden" id="nthChild" value="all">
+        <span class="field-help" id="child-help">Checks all tags &amp; children under the matched element(s)</span>
       </div>
 
       <div class="field">
         <label for="seekText">Text to Seek</label>
-        <input type="text" id="seekText" value="" placeholder="e.g. In Stock, Coming Soon" required>
+        <input type="text" id="seekText" value="" placeholder="e.g. In Stock, Available, Coming Soon" required>
       </div>
 
       <div class="field">
