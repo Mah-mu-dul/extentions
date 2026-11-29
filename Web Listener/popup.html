@@ -63,20 +63,20 @@
         </div>
       </div>
 
-      <!-- Class Name or ID -->
+      <!-- Class Name, Style, or ID -->
       <div class="field">
-        <label for="targetSelector">Class Name or ID (or Partial Class)</label>
-        <input type="text" id="targetSelector" value="" placeholder="e.g. _card_, slot-box, .btn, #slot-list" required>
-        <span class="field-help">Matches partial classes (e.g. "_card_"), exact classes, IDs, or tags</span>
+        <label for="targetSelector">Class Name, Style, ID, or Tag</label>
+        <input type="text" id="targetSelector" value="" placeholder="e.g. background-color: white, _card_, tr, #calendario" required>
+        <span class="field-help">Matches classes, styles (e.g. background-color: white), IDs, or tags (e.g. tr)</span>
       </div>
 
       <!-- Repetition / Occurrence Selection -->
       <div class="field">
-        <label>Class Repetition / Occurrence</label>
+        <label>Repetition / Row Selection</label>
         <div class="segmented-group">
           <label class="segmented-option">
             <input type="radio" name="occurrenceMode" id="occ-all" value="all" checked>
-            <span class="segmented-btn">All Repetitions</span>
+            <span class="segmented-btn">All Rows / Reps</span>
           </label>
           <label class="segmented-option">
             <input type="radio" name="occurrenceMode" id="occ-single" value="single">
@@ -91,32 +91,32 @@
         <!-- Single Repetition (shown when Specific selected) -->
         <div class="occurrence-row hidden" id="single-occ-wrap">
           <div class="occurrence-col">
-            <label for="occurrenceSingle">Repetition # (1-based)</label>
-            <input type="number" id="occurrenceSingle" min="1" max="1000" value="2" placeholder="e.g. 2">
+            <label for="occurrenceSingle">Repetition / Row # (1-based)</label>
+            <input type="number" id="occurrenceSingle" min="1" max="1000" value="1" placeholder="e.g. 1">
           </div>
         </div>
 
         <!-- Range Repetition (shown when Range selected) -->
         <div class="occurrence-row hidden" id="range-occ-wrap">
           <div class="occurrence-col">
-            <label for="occurrenceFrom">From Repetition #</label>
-            <input type="number" id="occurrenceFrom" min="1" max="1000" value="2" placeholder="e.g. 2">
+            <label for="occurrenceFrom">From Row / Rep #</label>
+            <input type="number" id="occurrenceFrom" min="1" max="1000" value="1" placeholder="e.g. 1">
           </div>
           <span class="range-arrow">➔</span>
           <div class="occurrence-col">
-            <label for="occurrenceTo">To Repetition #</label>
+            <label for="occurrenceTo">To Row / Rep #</label>
             <input type="number" id="occurrenceTo" min="1" max="1000" value="5" placeholder="e.g. 5">
           </div>
         </div>
 
-        <span class="field-help" id="occ-help">Checks all children and text inside every matching repetition</span>
+        <span class="field-help" id="occ-help">Checks all children &amp; text inside every matching repetition</span>
       </div>
 
       <!-- Seek Text -->
       <div class="field">
         <label for="seekText">Text to Seek</label>
-        <input type="text" id="seekText" value="" placeholder="e.g. Sold Out, Coming Soon, Available" required>
-        <span class="field-help">Searches text and attributes across all children of the target div</span>
+        <input type="text" id="seekText" value="" placeholder="e.g. NOT LONGER AVAILABLE, Sold Out, Available" required>
+        <span class="field-help">Searches text and attributes (&lt;span&gt;, &lt;td&gt;, title, etc.)</span>
       </div>
 
       <!-- Alert Trigger Condition -->
@@ -125,11 +125,11 @@
         <div class="condition-group">
           <label class="condition-option">
             <input type="radio" name="alertCondition" id="cond-absent" value="absent" checked>
-            <span class="condition-btn condition-absent">Text is ABSENT (Missing)</span>
+            <span class="condition-btn condition-absent">Text is ABSENT from ANY slot</span>
           </label>
           <label class="condition-option">
             <input type="radio" name="alertCondition" id="cond-present" value="present">
-            <span class="condition-btn condition-present">Text is PRESENT (Found)</span>
+            <span class="condition-btn condition-present">Text is PRESENT in ANY slot</span>
           </label>
         </div>
       </div>

@@ -128,7 +128,8 @@ async function executeCheck() {
       occurrenceSingle: settings.occurrenceSingle || 1,
       occurrenceFrom: settings.occurrenceFrom || 1,
       occurrenceTo: settings.occurrenceTo || 5,
-      seekText: cleanSeek
+      seekText: cleanSeek,
+      alertCondition: settings.alertCondition || 'absent'
     }, async response => {
       const now = Date.now();
 
@@ -148,29 +149,25 @@ async function executeCheck() {
         return;
       }
 
-      const alertCondition = settings.alertCondition || 'absent';
-      const textPresent = !!response.textPresent;
+      if (response.foundElements === false) {
+        await chrome.storage.local.set({
+          lastCheckTime: now,
+          lastCheckResult: `Element/Style "${selector}" not found on page (0 matches).`
+        });
+        return;
+      }
 
-      // Condition: alarm when present OR alarm when absent
-      const shouldAlarm = (alertCondition === 'present') ? textPresent : !textPresent;
+      const shouldAlarm = !!response.shouldAlarm;
       const totalSecs = Math.max(5, (parseInt(settings.intervalMin || 0, 10) * 60) + parseInt(settings.intervalSec || 0, 10));
 
       if (shouldAlarm) {
         // TRIGGER ALARM!
-        const alertMsg = alertCondition === 'present'
-          ? `Text "${cleanSeek}" was DETECTED in ${response.occurrenceSummary || 'target'}!`
-          : `Text "${cleanSeek}" is MISSING from ${response.occurrenceSummary || 'target'}! Slot may be open!`;
-
-        const detailedResult = alertCondition === 'present'
-          ? `🚨 ALERT: "${cleanSeek}" was FOUND in Repetition #${response.matchedRepetitionIndex || '1'}! (${response.snippet})`
-          : `🚨 ALERT: "${cleanSeek}" is MISSING! (Found: ${response.totalMatched} matching elements on page)`;
-
-        console.log(`[Web Listener] 🚨 ${alertMsg}`);
+        console.log(`[Web Listener] 🚨 ${response.message}`);
 
         await chrome.storage.local.set({
           isAlarming: true,
           lastCheckTime: now,
-          lastCheckResult: detailedResult
+          lastCheckResult: response.message
         });
 
         // Set badge
@@ -184,8 +181,8 @@ async function executeCheck() {
         chrome.notifications.create('web_listener_slot_alert', {
           type: 'basic',
           iconUrl: 'icons/icon128.png',
-          title: '🚨 Web Listener Alert!',
-          message: `${alertMsg} Click to open website.`,
+          title: '🚨 Web Listener Alert! Slot is Open!',
+          message: `${response.message} Click to open website.`,
           priority: 2,
           requireInteraction: true
         });
@@ -196,18 +193,14 @@ async function executeCheck() {
         } catch (_) {}
 
       } else {
-        // CONDITION NOT MET -> REMAIN SILENT
-        const silentMsg = alertCondition === 'present'
-          ? `Silent: "${cleanSeek}" not found across ${response.occurrenceSummary || 'target'} (${response.totalMatched || 0} total found)`
-          : `Silent: "${cleanSeek}" is present in ${response.occurrenceSummary || 'target'} (${response.snippet})`;
-
-        console.log(`[Web Listener] Silent. Condition not met.`);
+        // SILENT - CONDITION NOT MET
+        console.log(`[Web Listener] Silent. ${response.message}`);
 
         await chrome.storage.local.set({
           isAlarming: false,
           lastCheckTime: now,
           nextCheckTime: now + totalSecs * 1000,
-          lastCheckResult: silentMsg
+          lastCheckResult: response.message
         });
 
         chrome.action.setBadgeText({ text: getBadgeText(settings) });

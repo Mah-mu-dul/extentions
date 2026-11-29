@@ -78,16 +78,16 @@ function syncOccurrenceUI() {
     elRangeOccWrap.classList.remove('hidden');
     const from = elOccurrenceFrom.value || '1';
     const to = elOccurrenceTo.value || '5';
-    elOccHelp.textContent = `Checks all children & text inside repetitions #${from} to #${to}`;
+    elOccHelp.textContent = `Checks repetitions/rows #${from} to #${to} (alarms if any row is open)`;
   } else if (elOccSingle.checked) {
     elSingleOccWrap.classList.remove('hidden');
     elRangeOccWrap.classList.add('hidden');
     const single = elOccurrenceSingle.value || '1';
-    elOccHelp.textContent = `Checks all children & text inside repetition #${single} only`;
+    elOccHelp.textContent = `Checks repetition/row #${single} only`;
   } else {
     elSingleOccWrap.classList.add('hidden');
     elRangeOccWrap.classList.add('hidden');
-    elOccHelp.textContent = 'Checks all children & text inside every matching repetition';
+    elOccHelp.textContent = 'Checks all matching repetitions/rows (alarms if any row is open)';
   }
 }
 
@@ -107,25 +107,25 @@ function formatOccurrenceDescription() {
   if (elOccRange.checked) {
     const from = elOccurrenceFrom.value || '1';
     const to = elOccurrenceTo.value || '5';
-    return `repetitions #${from} to #${to} (and all their children)`;
+    return `rows/repetitions #${from} to #${to}`;
   }
   if (elOccSingle.checked) {
     const single = elOccurrenceSingle.value || '1';
-    return `repetition #${single} (and all its children)`;
+    return `row/repetition #${single}`;
   }
-  return 'all repetitions (and all their children)';
+  return 'the matching rows/repetitions';
 }
 
 function updateHints() {
   const occDesc = formatOccurrenceDescription();
-  const selector = elTargetSelector.value.trim() || 'target class/ID';
-  const seek = elSeekText.value.trim() || '...';
+  const selector = elTargetSelector.value.trim() || 'target element';
+  const seek = elSeekText.value.trim() || 'target text';
   const condition = getSelectedCondition();
 
   if (condition === 'absent') {
-    elHintDesc.innerHTML = `If ${occDesc} of <code>${escapeHtml(selector)}</code> contains "<strong>${escapeHtml(seek)}</strong>", it stays <span class="highlight-silent">SILENT</span>. If missing (<span class="highlight-alarm">ABSENT</span>), it <span class="highlight-alarm">PLAYS LOUD ALARM</span>!`;
+    elHintDesc.innerHTML = `If <strong>ANY</strong> of ${occDesc} of <code>${escapeHtml(selector)}</code> does <strong>NOT</strong> contain "<strong>${escapeHtml(seek)}</strong>", it <span class="highlight-alarm">PLAYS LOUD ALARM</span>! Stays <span class="highlight-silent">SILENT</span> only while all contain it.`;
   } else {
-    elHintDesc.innerHTML = `If ${occDesc} of <code>${escapeHtml(selector)}</code> contains "<strong>${escapeHtml(seek)}</strong>", it <span class="highlight-alarm">PLAYS LOUD ALARM</span> (<span class="highlight-silent">PRESENT</span>)! If not found, it stays <span class="highlight-silent">SILENT</span>.`;
+    elHintDesc.innerHTML = `If <strong>ANY</strong> of ${occDesc} of <code>${escapeHtml(selector)}</code> contains "<strong>${escapeHtml(seek)}</strong>", it <span class="highlight-alarm">PLAYS LOUD ALARM</span>! Stays <span class="highlight-silent">SILENT</span> while none contain it.`;
   }
 }
 
@@ -230,10 +230,10 @@ function loadData() {
 
       const cond = data.alertCondition || 'absent';
       if (cond === 'present') {
-        elAlarmMsg.textContent = `🚨 ALERT: Target text "${data.seekText || ''}" was DETECTED!`;
+        elAlarmMsg.textContent = `🚨 ALERT: Target text "${data.seekText || ''}" was DETECTED in a slot!`;
         elCountdownText.textContent = 'Slot is open (Text is PRESENT)!';
       } else {
-        elAlarmMsg.textContent = `🚨 ALERT: Target text "${data.seekText || ''}" is MISSING!`;
+        elAlarmMsg.textContent = `🚨 ALERT: Target text "${data.seekText || ''}" is MISSING from a slot!`;
         elCountdownText.textContent = 'Slot is open (Text is ABSENT)!';
       }
     } else {
